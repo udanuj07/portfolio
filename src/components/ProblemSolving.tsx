@@ -18,22 +18,33 @@ const dsaTopics: DsaTopic[] = [
   { name: "Recursion & Backtracking", progress: 55, solvedCount: 15 },
 ];
 
-// Mock Contribution Heatmap (30 days)
+// Seeded PRNG (mulberry32) — deterministic on server & client, no hydration mismatch
+function mulberry32(seed: number) {
+  return function () {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Mock Contribution Heatmap (15 weeks × 7 days)
 const heatmapWeeks = 15;
 const heatmapDays = 7;
 const generateHeatmap = () => {
+  const rand = mulberry32(0xdeadbeef); // fixed seed → same output every time
   const intensities = [0.05, 0.15, 0.35, 0.6, 0.85];
   const grid = [];
   for (let w = 0; w < heatmapWeeks; w++) {
     const week = [];
     for (let d = 0; d < heatmapDays; d++) {
-      // random selection with higher weights for medium intensities
-      const rand = Math.random();
+      const r = rand();
       let intensity = intensities[0];
-      if (rand > 0.85) intensity = intensities[4];
-      else if (rand > 0.65) intensity = intensities[3];
-      else if (rand > 0.4) intensity = intensities[2];
-      else if (rand > 0.15) intensity = intensities[1];
+      if (r > 0.85) intensity = intensities[4];
+      else if (r > 0.65) intensity = intensities[3];
+      else if (r > 0.4) intensity = intensities[2];
+      else if (r > 0.15) intensity = intensities[1];
       week.push(intensity);
     }
     grid.push(week);
